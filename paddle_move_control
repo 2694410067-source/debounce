@@ -1,0 +1,46 @@
+`timescale 1ns / 1ps
+
+module paddle_control (
+    input wire clk,               // 系统时钟（50MHz）
+    input wire rst_n,             // 低有效复位
+    input wire left_tick,         // 左移单脉冲（按下瞬间）
+    input wire right_tick,        // 右移单脉冲（按下瞬间）
+    output reg [15:0] paddle_x,   // 板子X坐标
+    output reg [15:0] paddle_y    // 板子Y坐标（固定）
+);
+
+// 屏幕和板子参数
+parameter SCREEN_WIDTH  = 640;
+parameter SCREEN_HEIGHT = 480;
+parameter PADDLE_WIDTH  = 80;
+parameter PADDLE_HEIGHT = 10;
+parameter STEP = 10;            // 每次点按移动的像素（可调整）
+localparam PADDLE_Y_FIXED = SCREEN_HEIGHT - PADDLE_HEIGHT;
+
+// 点按移动逻辑（每收到一个脉冲移动一步）
+always @(posedge clk or negedge rst_n) begin
+    if (!rst_n) begin
+        paddle_x <= (SCREEN_WIDTH - PADDLE_WIDTH) / 2;  // 初始中间
+        paddle_y <= PADDLE_Y_FIXED;//板子y轴固定
+    end else begin
+        // 左移一步（不超出左边界）
+        if (left_tick && paddle_x >= STEP) begin
+            paddle_x <= paddle_x - STEP;
+        end
+        // 右移一步（不超出右边界）
+        else if (right_tick && paddle_x <= (SCREEN_WIDTH - PADDLE_WIDTH - STEP)) begin
+            paddle_x <= paddle_x + STEP;
+        end
+        // 边界保护（防止极端情况超出）
+        else if (paddle_x < 0) begin
+            paddle_x <= 0;
+        end
+        else if (paddle_x > (SCREEN_WIDTH - PADDLE_WIDTH)) begin
+            paddle_x <= SCREEN_WIDTH - PADDLE_WIDTH;
+        end
+        
+        paddle_y <= PADDLE_Y_FIXED;  // Y坐标固定
+    end
+end
+
+endmodule
